@@ -42,14 +42,12 @@ A aplicação é instalada pelo Helm Chart em [`k8s/guess-game`](k8s/guess-game)
    kubectl top nodes
    ```
 
-6. O diretório do projeto no computador hospedeiro não aparece automaticamente dentro da VM. Envie primeiro ao repositório Git a versão que contém o Chart e, no terminal da VM, clone o repositório da entrega:
+6. Na VM do curso, abra um terminal e clone o repositório da entrega:
 
    ```bash
-   git clone https://github.com/fams/guess_game.git
-   cd guess_game
+   git clone https://github.com/JovemCarlosTI/Trabalho-pratico-Unidade-2-Kubernetes.git
+   cd Trabalho-pratico-Unidade-2-Kubernetes
    ```
-
-   Se a entrega estiver em outro endereço, use a URL desse repositório. Se ainda não enviou as alterações ao remoto, transfira o projeto à VM por uma pasta compartilhada antes de continuar.
 
 ### Componentes
 
@@ -58,6 +56,14 @@ A aplicação é instalada pelo Helm Chart em [`k8s/guess-game`](k8s/guess-game)
 - **HPA**: `autoscaling/v2` escala somente o backend de 1 a 5 réplicas quando o uso médio de CPU excede 70% do solicitado. O cluster precisa disponibilizar a API de métricas (metrics-server).
 - **PostgreSQL**: Deployment de uma réplica, Service interno, Secret para a senha e PVC de 1 Gi para persistência. O PVC usa a StorageClass padrão do cluster.
 - **Helm**: cria todos os recursos acima no namespace escolhido.
+
+### Decisões de configuração
+
+- **Acesso ao frontend**: o Service usa `ClusterIP`, evitando expor uma porta permanente do cluster. O `kubectl port-forward` abre o acesso temporariamente na porta 8080 da VM e atende ao uso em uma avaliação local, sem instalar Ingress Controller ou configurar NodePort.
+- **Comunicação entre frontend e backend**: o navegador acessa apenas o frontend. O nginx encaminha `/api` ao Service interno do backend, mantendo a API fora do acesso direto externo e permitindo que o frontend continue encontrando o backend dentro do cluster.
+- **Autoscaling**: o HPA escala o backend conforme o uso de CPU, entre 1 e 5 réplicas. O `metrics-server` fornece as métricas, e os `requests` de CPU do backend servem de referência para o alvo de 70%.
+- **Persistência do banco**: o PostgreSQL usa um PVC para preservar os dados ao reiniciar ou recriar o Pod. Foi configurado com uma réplica para o ambiente de atividade; isso não oferece alta disponibilidade.
+- **Helm e K3D**: o Helm reúne os recursos em um Chart instalável em um namespace, e o K3D permite executá-los no cluster da VM do curso sem exigir um cluster externo.
 
 ### 1. Preparar o K3D e o Helm
 
@@ -149,124 +155,6 @@ kubectl delete pvc guess-game-postgres --namespace guess-game
 - As senhas são armazenadas  utilizando base64.
 - As adivinhações incorretas retornam uma mensagem com dicas.
   
-## Requisitos
-
-- Python 3.8+ - 3.12
-- Flask
-- Um banco de dados local (ou um mecanismo de armazenamento configurado em `current_app.db`)
-- node 18.17.0
-
-## Instalação
-
-1. Clone o repositório:
-
-   ```bash
-   git clone https://github.com/fams/guess_game.git
-   cd guess_game
-   ```
-
-2. Crie um ambiente virtual e ative-o:
-
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # Linux/Mac
-   venv\Scripts\activate  # Windows
-   ```
-
-3. Instale as dependências:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Configure o banco de dados com as variáveis de ambiente no arquivo start-backend.sh
-    1. Para sqlite
-
-        ```bash
-            export FLASK_APP="run.py"
-            export FLASK_DB_TYPE="sqlite"            # Use SQLITE
-            export FLASK_DB_PATH="caminho/db.sqlite" # caminho do banco
-        ```
-
-    2. Para Postgres
-
-        ```bash
-            export FLASK_APP="run.py"
-            export FLASK_DB_TYPE="postgres"       # Use postgres
-            export FLASK_DB_USER="postgres"       # Usuário do banco
-            export FLASK_DB_NAME="postgres"       # Nome do Banco
-            export FLASK_DB_PASSWORD="secretpass" # Senha do banco
-            export FLASK_DB_HOST="localhost"      # Hostname
-            export FLASK_DB_PORT="5432"           # Porta
-        ```
-
-    3. Para DynamoDB
-
-        ```bash
-        export FLASK_APP="run.py"
-        export FLASK_DB_TYPE="dynamodb"       # Use postgres
-        export AWS_DEFAULT_REGION="us-east-1" # AWS region
-        export AWS_ACCESS_KEY_ID="FAKEACCESSKEY123456" 
-        export AWS_SECRET_ACCESS_KEY="FakeSecretAccessKey987654321"
-        export AWS_SESSION_TOKEN="FakeSessionTokenABCDEFGHIJKLMNOPQRSTUVXYZ1234567890"
-        ```
-
-5. Execute o backend
-
-   ```bash
-   ./start-backend.sh &
-   ```
-
-6. Cuidado! verifique se o seu linux está lendo o arquivo .sh com fim de linha do windows CRLF. Para verificar utilize o vim -b start-backend.sh
-
-## Frontend
-No diretorio de frontend
-
-1. Instale o node com o nvm. Se não tiver o nvm instalado, siga o [tutorial](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating)
-
-    ```bash
-    nvm install 18.17.0
-    nvm use 18.17.0
-    # Habilite o yarn
-    corepack enable
-    ```
-
-2. Instale as dependências do node com o npm:
-
-    ```bash
-    npm install
-    ```
-
-3. Exporte a url onde está executando o backend e execute o backend.
-
-   ```bash
-    export REACT_APP_BACKEND_URL=http://localhost:5000
-    yarn start
-   ```
-
-## Como Jogar
-
-### 1. Criar um novo jogo
-
-Acesse a url do frontend http://localhost:3000
-
-Digite uma frase secreta
-
-Envie
-
-Salve o game-id
-
-
-### 2. Adivinhar a senha
-
-Acesse a url do frontend http://localhost:3000
-
-Vá para o endponint breaker
-
-entre com o game_id que foi gerado pelo Creator
-
-Tente adivinhar
-
 ## Estrutura do Código
 
 ### Rotas:
@@ -279,13 +167,6 @@ Tente adivinhar
 - **`Guess`**: Classe responsável por gerenciar a lógica de comparação entre a senha e a tentativa do jogador.
 - **`WrongAttempt`**: Exceção personalizada que é levantada quando a tentativa está incorreta.
 
-
-
-## Melhorias Futuras
-
-- Implementar autenticação de usuário para salvar e carregar jogos.
-- Adicionar limite de tentativas.
-- Melhorar a interface de feedback para as tentativas de adivinhação.
 
 ## Licença
 

@@ -78,24 +78,11 @@ kubectl top nodes
 
 O comando `kubectl top nodes` confirma que a API de métricas necessária ao HPA está disponível.
 
-### 2. Construir e publicar as imagens no seu Docker Hub
+### 2. Imagens da aplicação
 
-As imagens devem estar públicas no Docker Hub do aluno antes da instalação. Substitua `SEU_USUARIO` pelo seu namespace e publique as imagens:
+O Chart já referencia as imagens públicas do aluno no Docker Hub: [backend](https://hub.docker.com/repository/docker/jovemcarlos/guess-game-backend/general) e [frontend](https://hub.docker.com/repository/docker/jovemcarlos/guess-game-frontend/general), ambas na tag `1.0.0`. Quem seguir estas instruções **não precisa construir nem publicar imagens**. O build publicado do frontend define `/api` como URL da API; em execução, o nginx encaminha esse caminho para o Service do backend, sem expor a API diretamente ao navegador.
 
-```bash
-docker build -f k8s/docker/backend.Dockerfile \
-  -t docker.io/SEU_USUARIO/guess-game-backend:1.0.0 .
-docker build -f k8s/docker/frontend.Dockerfile \
-  -t docker.io/SEU_USUARIO/guess-game-frontend:1.0.0 ./frontend
-
-docker login
-docker push docker.io/SEU_USUARIO/guess-game-backend:1.0.0
-docker push docker.io/SEU_USUARIO/guess-game-frontend:1.0.0
-```
-
-O build do frontend define `/api` como URL da API. Em execução, o nginx encaminha esse caminho para o Service do backend, sem expor a API diretamente ao navegador.
-
-### 3. Configurar imagens e senha do banco
+### 3. Configurar a senha do banco
 
 Crie um arquivo local de valores, ignorado pelo Git:
 
@@ -103,17 +90,9 @@ Crie um arquivo local de valores, ignorado pelo Git:
 cp k8s/guess-game/values.yaml k8s/guess-game/values.local.yaml
 ```
 
-Edite `k8s/guess-game/values.local.yaml` e configure os repositórios e uma senha para PostgreSQL:
+Edite `k8s/guess-game/values.local.yaml` e defina uma senha para PostgreSQL. As referências às imagens já vêm do `values.yaml`; não é necessário alterá-las.
 
 ```yaml
-images:
-  backend:
-    repository: docker.io/SEU_USUARIO/guess-game-backend
-    tag: "1.0.0"
-  frontend:
-    repository: docker.io/SEU_USUARIO/guess-game-frontend
-    tag: "1.0.0"
-
 postgres:
   password: "defina-uma-senha"
 ```

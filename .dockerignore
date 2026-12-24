@@ -1,0 +1,13 @@
+.git/
+.idea/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.sqlite3
+db/
+frontend/
+k8s/
+tests/
+iec-containers/

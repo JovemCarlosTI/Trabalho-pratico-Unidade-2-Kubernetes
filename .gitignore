@@ -11,4 +11,6 @@ db/*
 *.pyo
 bin/
 *.lock
+/iec-containers/
+/k8s/guess-game/values.local.yaml
 

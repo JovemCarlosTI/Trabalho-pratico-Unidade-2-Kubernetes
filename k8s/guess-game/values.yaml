@@ -1,0 +1,34 @@
+images:
+  backend:
+    repository: ""
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  frontend:
+    repository: ""
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+postgres:
+  image: postgres:16-alpine
+  database: game
+  username: guess
+  password: ""
+  storage: 1Gi
+
+backend:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+frontend:
+  replicas: 1
+
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
